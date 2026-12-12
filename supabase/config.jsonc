@@ -324,12 +324,13 @@
       },
 
       // Configure one of the supported SMS providers: `twilio`, `twilio_verify`, `messagebird`, `textlocal`, `vonage`.
+      // The local CLI only turns phone sign-in on when a provider is enabled. These placeholder
+      // values are never used: the send_sms hook below takes over delivery.
       "twilio": {
-        "enabled": false,
-        "account_sid": "",
-        "message_service_sid": "",
-        // DO NOT commit your Twilio auth token to git. Use environment variable substitution instead:
-        "auth_token": "env(SUPABASE_AUTH_SMS_TWILIO_AUTH_TOKEN)"
+        "enabled": true,
+        "account_sid": "local-placeholder",
+        "message_service_sid": "local-placeholder",
+        "auth_token": "local-placeholder"
       }
     },
 
@@ -353,6 +354,16 @@
     //     "uri": "pg-functions://<database>/<schema>/<hook_name>"
     //   }
     // },
+
+    // AncestryTree sends sign-in codes through the Send SMS hook. Locally it points at a database
+    // function from supabase/seed.sql that keeps codes in private.dev_sms_outbox instead of
+    // sending them. In production, point it at the send-sms edge function (Africa's Talking).
+    "hook": {
+      "send_sms": {
+        "enabled": true,
+        "uri": "pg-functions://postgres/private/dev_send_sms"
+      }
+    },
 
     // Multi-factor-authentication is available to Supabase Pro plan.
     "mfa": {

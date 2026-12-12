@@ -69,6 +69,7 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000
 set local role authenticated;
 select throws_ok($$ select accept_invite(tests.token('cousin_invite')) $$, '42501',
   'This invite was sent to a different phone number', 'An invite only works for the phone it was sent to');
+select is((select count(*) from space_members(tests.id('space'))), 0::bigint, 'Non-members cannot list members');
 reset role;
 
 -- Cousin accepts ------------------------------------------------------------------------------
@@ -149,6 +150,9 @@ reset role;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000c2","role":"authenticated"}', true);
 set local role authenticated;
 select is((select can_approve_guests from my_spaces()), true, 'The cousin now holds the right');
+select is((select count(*) from space_members(tests.id('space'))), 3::bigint, 'Members can list the space''s members');
+select is((select display_name from space_members(tests.id('space')) where role = 'guest'), 'Guest',
+  'Guests are listed without a person record');
 select is(decide_proposal(tests.id('gprop1'), 'approve')::text, 'approved', 'The cousin approves the guest''s ancestor');
 select is((select count(*) from tree_people(tests.id('space')) where given_names = 'Wekesa'), 1::bigint,
   'The approved ancestor is in the tree');
