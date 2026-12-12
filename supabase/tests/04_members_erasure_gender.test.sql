@@ -176,11 +176,28 @@ select lives_ok($$ select leave_space(tests.id('space')) $$, 'A member leaves');
 select is((select count(*) from my_spaces()), 0::bigint, 'After leaving they have no tree');
 reset role;
 
+-- Neema has proposed something and been sent an invite, so the account has history attached.
+insert into invites (space_id, role, person_id, token_hash, phone_hash, invited_by, status)
+values (tests.id('space'), 'member', tests.id('neema'), 'test-token-hash',
+        private.keyed_hash('254799000006'), '00000000-0000-0000-0000-0000000000a1', 'accepted');
+insert into proposals (space_id, proposed_by, kind, payload, status)
+values (tests.id('space'), '00000000-0000-0000-0000-0000000000f6', 'add_relationship', '{}', 'rejected');
+
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000f6","role":"authenticated"}', true);
 set local role authenticated;
 select lives_ok($$ select erase_my_record() $$, 'A member erases their own record');
-select is((select count(*) from my_spaces()), 0::bigint, 'They are no longer a member');
 reset role;
+select is((select count(*) from auth.users where id = '00000000-0000-0000-0000-0000000000f6'), 0::bigint,
+  'Their sign-in account is deleted');
+select is((select count(*) from invites where phone_hash = private.keyed_hash('254799000006')), 0::bigint,
+  'Invites sent to their phone number are deleted');
+select is((select count(*) from consents where user_id = '00000000-0000-0000-0000-0000000000f6'), 0::bigint,
+  'Their consent records go with the account');
+select is((select count(*) from proposals where proposed_by is null and status = 'rejected'), 1::bigint,
+  'Their past proposals stay, without an author');
+insert into auth.users (id, phone, aud, role)
+values ('00000000-0000-0000-0000-0000000000f7', '254799000006', 'authenticated', 'authenticated');
+select pass('The same phone number can sign up again as a new account');
 select is((select given_names || coalesce(family_name, '') || coalesce(gender::text, '') from persons
            where id = tests.id('neema')), 'Unnamed relative', 'Their details are wiped');
 

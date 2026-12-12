@@ -103,9 +103,10 @@ async function MembersPageContent({ params, searchParams }: PageProps<"/tree/[sp
         <form action={eraseMyRecord} className="space-y-2">
           <input type="hidden" name="space" value={space} />
           <p className="text-sm text-stone-600">
-            Erasing wipes your name, dates and gender from every tree and ends your membership. Your
-            place in the tree stays as &ldquo;Unnamed relative&rdquo; so your relatives&apos; links
-            do not break.{isOwner && " As the owner, make another member the owner first."}
+            Erasing wipes your name, dates and gender from every tree, ends your membership and
+            deletes your sign-in account. Your place in the tree stays as &ldquo;Unnamed
+            relative&rdquo; so your relatives&apos; links do not break. This cannot be undone.
+            {isOwner && " As the owner, make another member the owner first."}
           </p>
           <input name="confirm" className="field" placeholder="Type ERASE to confirm" />
           <button className="btn-secondary text-red-800">Erase my record</button>
