@@ -29,6 +29,16 @@ async function TreePageContent({ params, searchParams }: PageProps<"/tree/[space
   const allLinks = (links ?? []) as (TreeLink & { id: string; subtype: string | null; status: string })[];
   const myLinks = allLinks.filter((l) => l.from_person_id === selectedId || l.to_person_id === selectedId);
   const name = (id: string) => personName(persons.find((p) => p.id === id));
+  // Siblings are derived: people who share a parent. Full siblings share every parent.
+  const parentsOf = (id: string) =>
+    allLinks.filter((l) => l.kind === "parent_of" && l.to_person_id === id).map((l) => l.from_person_id).sort();
+  const parentsOfSelected = selectedId ? parentsOf(selectedId) : [];
+  const siblings = persons
+    .filter((p) => p.id !== selectedId && parentsOf(p.id).some((x) => parentsOfSelected.includes(x)))
+    .map((p) => ({
+      person: p,
+      full: parentsOf(p.id).join() === parentsOfSelected.join(),
+    }));
 
   return (
     <div className="space-y-4">
@@ -138,8 +148,19 @@ async function TreePageContent({ params, searchParams }: PageProps<"/tree/[space
             </div>
             <div>
               <label className="label" htmlFor="relation">2. The new relative is their</label>
-              <RelationSelect id="relation" name="relation" />
+              <RelationSelect id="relation" name="relation" withSiblings />
             </div>
+            {parentsOfSelected.length > 0 && (
+              <div>
+                <label className="label" htmlFor="shared_parent">Shared parent (half siblings only)</label>
+                <PersonSelect id="shared_parent" name="shared_parent"
+                  people={persons.filter((p) => parentsOfSelected.includes(p.id))} />
+              </div>
+            )}
+            <p className="text-xs text-stone-500">
+              A sibling is added as a child of the same parents. If no parent is on record yet, an
+              &ldquo;Unknown parent&rdquo; is added, to rename when you know them.
+            </p>
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" name="subtype_private" /> Keep the relationship type private
             </label>
@@ -181,6 +202,18 @@ async function TreePageContent({ params, searchParams }: PageProps<"/tree/[space
 
           <div className="panel space-y-3 md:col-span-2">
             <h2 className="font-semibold">Relationships of {selected.given_names}</h2>
+            {siblings.length > 0 && (
+              <p className="text-sm">
+                <span className="font-medium">Siblings: </span>
+                {siblings.map(({ person: sib, full }, i) => (
+                  <span key={sib.id}>
+                    {i > 0 && ", "}
+                    <Link href={`?person=${sib.id}`} className="text-green-800">{personName(sib)}</Link>
+                    {!full && " (half)"}
+                  </span>
+                ))}
+              </p>
+            )}
             {myLinks.length === 0 && <p className="text-sm text-stone-600">No relationships yet.</p>}
             <ul className="space-y-2">
               {myLinks.map((l) => {

@@ -72,7 +72,8 @@ export function TreeView({
       .setTransitionTime(300)
       .setCardXSpacing(220)
       .setCardYSpacing(120)
-      .setSingleParentEmptyCard(false);
+      .setSingleParentEmptyCard(false)
+      .setShowSiblingsOfMain(true);
     chart
       .setCardHtml()
       .setCardDisplay([["name"], ["note"]])

@@ -1,8 +1,16 @@
 // The relationship choices, as "relation:subtype" values. Used when adding a relative and when
 // correcting a link.
-export function RelationSelect({ id, name, defaultValue }: { id: string; name: string; defaultValue?: string }) {
+export function RelationSelect({ id, name, defaultValue, withSiblings = false }: {
+  id: string; name: string; defaultValue?: string; withSiblings?: boolean;
+}) {
   return (
     <select id={id} name={name} className="field" defaultValue={defaultValue ?? "parent:biological"}>
+      {withSiblings && (
+        <optgroup label="Sibling of">
+          <option value="sibling:full">Brother or sister (same parents)</option>
+          <option value="sibling:half">Half-brother or half-sister (one shared parent)</option>
+        </optgroup>
+      )}
       <optgroup label="Parent of">
         <option value="parent:biological">Parent</option>
         <option value="parent:adoptive">Adoptive parent</option>

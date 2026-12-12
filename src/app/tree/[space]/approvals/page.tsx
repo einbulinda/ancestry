@@ -41,6 +41,10 @@ async function ApprovalsPageContent({ params, searchParams }: PageProps<"/tree/[
       return `Correct "${was}": ${now}. Reason: ${pl.reason}`;
     }
     if (pl.erased) return "A record that has since been erased";
+    if (kind === "add_sibling") {
+      const who = [pl.person?.given_names, pl.person?.family_name].filter(Boolean).join(" ");
+      return `Add ${who} as a ${pl.half ? "half " : ""}sibling of ${name(pl.anchor_person_id)}`;
+    }
     if (kind === "erase_person") return `Erase the record of ${name(pl.person_id)}. Reason: ${pl.reason}`;
     if (kind === "add_relationship" && pl.reattach) {
       return `Reattach: ${describeLink(name(pl.from_person_id), name(pl.to_person_id), String(pl.kind), String(pl.subtype))}`;

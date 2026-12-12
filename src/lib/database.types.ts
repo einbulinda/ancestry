@@ -25,7 +25,7 @@ export type Database = {
     Tables: {
       approvals: {
         Row: {
-          approver_id: string;
+          approver_id: string | null;
           decided_at: string;
           decision: string;
           for_person_id: string | null;
@@ -35,7 +35,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
-          approver_id: string;
+          approver_id?: string | null;
           decided_at?: string;
           decision: string;
           for_person_id?: string | null;
@@ -44,7 +44,7 @@ export type Database = {
           reason?: string | null;
         };
         Update: {
-          approver_id?: string;
+          approver_id?: string | null;
           decided_at?: string;
           decision?: string;
           for_person_id?: string | null;
@@ -227,7 +227,7 @@ export type Database = {
           created_at: string;
           expires_at: string;
           id: string;
-          invited_by: string;
+          invited_by: string | null;
           person_id: string | null;
           phone_hash: string;
           role: Database["public"]["Enums"]["member_role"];
@@ -242,7 +242,7 @@ export type Database = {
           created_at?: string;
           expires_at?: string;
           id?: string;
-          invited_by: string;
+          invited_by?: string | null;
           person_id?: string | null;
           phone_hash: string;
           role: Database["public"]["Enums"]["member_role"];
@@ -256,7 +256,7 @@ export type Database = {
           created_at?: string;
           expires_at?: string;
           id?: string;
-          invited_by?: string;
+          invited_by?: string | null;
           person_id?: string | null;
           phone_hash?: string;
           role?: Database["public"]["Enums"]["member_role"];
@@ -401,7 +401,7 @@ export type Database = {
           kind: Database["public"]["Enums"]["proposal_kind"];
           paused_link: boolean;
           payload: NonNullable<Json>;
-          proposed_by: string;
+          proposed_by: string | null;
           space_id: string;
           status: Database["public"]["Enums"]["proposal_status"];
           target_relationship_id: string | null;
@@ -417,7 +417,7 @@ export type Database = {
           kind: Database["public"]["Enums"]["proposal_kind"];
           paused_link?: boolean;
           payload: NonNullable<Json>;
-          proposed_by: string;
+          proposed_by?: string | null;
           space_id: string;
           status?: Database["public"]["Enums"]["proposal_status"];
           target_relationship_id?: string | null;
@@ -432,7 +432,7 @@ export type Database = {
           kind?: Database["public"]["Enums"]["proposal_kind"];
           paused_link?: boolean;
           payload?: NonNullable<Json>;
-          proposed_by?: string;
+          proposed_by?: string | null;
           space_id?: string;
           status?: Database["public"]["Enums"]["proposal_status"];
           target_relationship_id?: string | null;
@@ -801,6 +801,24 @@ export type Database = {
           status: Database["public"]["Enums"]["proposal_status"];
         }[];
       };
+      propose_sibling: {
+        Args: {
+          p_anchor: string;
+          p_birth_date?: string;
+          p_death_date?: string;
+          p_family_name?: string;
+          p_gender?: Database["public"]["Enums"]["person_gender"];
+          p_given_names: string;
+          p_half_via_parent?: string;
+          p_is_deceased?: boolean;
+          p_space: string;
+        };
+        Returns: {
+          person_id: string;
+          proposal_id: string;
+          status: Database["public"]["Enums"]["proposal_status"];
+        }[];
+      };
       remove_member: {
         Args: { p_reason: string; p_space: string; p_user: string };
         Returns: undefined;
@@ -876,7 +894,8 @@ export type Database = {
         | "add_relationship"
         | "update_person"
         | "correct_relationship"
-        | "erase_person";
+        | "erase_person"
+        | "add_sibling";
       proposal_status: "pending" | "approved" | "rejected" | "withdrawn";
       relationship_kind: "parent_of" | "partner_of";
       relationship_subtype:
@@ -1021,6 +1040,7 @@ export const Constants = {
         "update_person",
         "correct_relationship",
         "erase_person",
+        "add_sibling",
       ],
       proposal_status: ["pending", "approved", "rejected", "withdrawn"],
       relationship_kind: ["parent_of", "partner_of"],

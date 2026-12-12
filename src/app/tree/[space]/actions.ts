@@ -21,6 +21,25 @@ export async function addRelative(form: FormData) {
   const deceased = form.get("is_deceased") === "on";
   const { supabase } = await getUser();
 
+  // Siblings are not stored as links: a sibling is added as a child of the anchor's parents.
+  if (relation === "sibling") {
+    const { data, error } = await supabase.rpc("propose_sibling", {
+      p_space: space,
+      p_anchor: person,
+      p_given_names: String(form.get("given_names") ?? ""),
+      p_family_name: String(form.get("family_name") ?? "") || undefined,
+      p_half_via_parent: (subtype as string) === "half" ? String(form.get("shared_parent") ?? "") || undefined : undefined,
+      p_is_deceased: deceased,
+      p_birth_date: String(form.get("birth_date") ?? "") || undefined,
+      p_death_date: (deceased && String(form.get("death_date") ?? "")) || undefined,
+      p_gender: (String(form.get("gender") ?? "") || undefined) as "female" | "male" | undefined,
+    });
+    if (error) back(space, { person, error: error.message });
+    revalidatePath(`/tree/${space}`);
+    const r = data?.[0];
+    back(space, { person: r?.person_id ?? person, msg: r?.status === "approved" ? "Added to the tree." : "Sent for approval." });
+  }
+
   const { data, error } = await supabase.rpc("propose_person", {
     p_space: space,
     p_link_person: person,
