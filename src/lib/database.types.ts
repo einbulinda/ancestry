@@ -349,10 +349,12 @@ export type Database = {
           from_guest: boolean;
           id: string;
           kind: Database["public"]["Enums"]["proposal_kind"];
+          paused_link: boolean;
           payload: NonNullable<Json>;
           proposed_by: string;
           space_id: string;
           status: Database["public"]["Enums"]["proposal_status"];
+          target_relationship_id: string | null;
           witness_person_ids: string[];
         };
         ComputedFields: never;
@@ -363,10 +365,12 @@ export type Database = {
           from_guest?: boolean;
           id?: string;
           kind: Database["public"]["Enums"]["proposal_kind"];
+          paused_link?: boolean;
           payload: NonNullable<Json>;
           proposed_by: string;
           space_id: string;
           status?: Database["public"]["Enums"]["proposal_status"];
+          target_relationship_id?: string | null;
           witness_person_ids?: string[];
         };
         Update: {
@@ -376,10 +380,12 @@ export type Database = {
           from_guest?: boolean;
           id?: string;
           kind?: Database["public"]["Enums"]["proposal_kind"];
+          paused_link?: boolean;
           payload?: NonNullable<Json>;
           proposed_by?: string;
           space_id?: string;
           status?: Database["public"]["Enums"]["proposal_status"];
+          target_relationship_id?: string | null;
           witness_person_ids?: string[];
         };
         Relationships: [
@@ -397,6 +403,13 @@ export type Database = {
             referencedRelation: "family_spaces";
             referencedColumns: ["id"];
           },
+          {
+            foreignKeyName: "proposals_target_relationship_id_fkey";
+            columns: ["target_relationship_id"];
+            isOneToOne: false;
+            referencedRelation: "relationships";
+            referencedColumns: ["id"];
+          },
         ];
       };
       relationships: {
@@ -412,6 +425,8 @@ export type Database = {
           status: Database["public"]["Enums"]["edge_status"];
           subtype: Database["public"]["Enums"]["relationship_subtype"];
           subtype_private: boolean;
+          superseded_at: string | null;
+          superseded_by_proposal: string | null;
           to_person_id: string;
         };
         ComputedFields: never;
@@ -427,6 +442,8 @@ export type Database = {
           status?: Database["public"]["Enums"]["edge_status"];
           subtype: Database["public"]["Enums"]["relationship_subtype"];
           subtype_private?: boolean;
+          superseded_at?: string | null;
+          superseded_by_proposal?: string | null;
           to_person_id: string;
         };
         Update: {
@@ -441,6 +458,8 @@ export type Database = {
           status?: Database["public"]["Enums"]["edge_status"];
           subtype?: Database["public"]["Enums"]["relationship_subtype"];
           subtype_private?: boolean;
+          superseded_at?: string | null;
+          superseded_by_proposal?: string | null;
           to_person_id?: string;
         };
         Relationships: [
@@ -449,6 +468,13 @@ export type Database = {
             columns: ["from_person_id"];
             isOneToOne: false;
             referencedRelation: "persons";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "relationships_superseded_by_proposal_fkey";
+            columns: ["superseded_by_proposal"];
+            isOneToOne: false;
+            referencedRelation: "proposals";
             referencedColumns: ["id"];
           },
           {
@@ -670,6 +696,26 @@ export type Database = {
           status: Database["public"]["Enums"]["proposal_status"];
         }[];
       };
+      propose_relationship_correction: {
+        Args: {
+          p_action: string;
+          p_end_date?: string;
+          p_from_person?: string;
+          p_kind?: Database["public"]["Enums"]["relationship_kind"];
+          p_reason: string;
+          p_relationship: string;
+          p_space: string;
+          p_start_date?: string;
+          p_subtype?: Database["public"]["Enums"]["relationship_subtype"];
+          p_subtype_private?: boolean;
+          p_to_person?: string;
+        };
+        Returns: {
+          person_id: string;
+          proposal_id: string;
+          status: Database["public"]["Enums"]["proposal_status"];
+        }[];
+      };
       set_guest_approver: {
         Args: { p_allowed: boolean; p_space: string; p_user: string };
         Returns: undefined;
@@ -694,6 +740,7 @@ export type Database = {
           id: string;
           kind: Database["public"]["Enums"]["relationship_kind"];
           start_date: string;
+          status: Database["public"]["Enums"]["edge_status"];
           subtype: Database["public"]["Enums"]["relationship_subtype"];
           to_person_id: string;
         }[];
@@ -724,7 +771,7 @@ export type Database = {
       invite_status: "pending" | "accepted" | "revoked" | "expired";
       member_role: "owner" | "member" | "guest";
       membership_status: "active" | "suspended" | "left";
-      proposal_kind: "add_person" | "add_relationship" | "update_person";
+      proposal_kind: "add_person" | "add_relationship" | "update_person" | "correct_relationship";
       proposal_status: "pending" | "approved" | "rejected" | "withdrawn";
       relationship_kind: "parent_of" | "partner_of";
       relationship_subtype:
@@ -862,7 +909,7 @@ export const Constants = {
       invite_status: ["pending", "accepted", "revoked", "expired"],
       member_role: ["owner", "member", "guest"],
       membership_status: ["active", "suspended", "left"],
-      proposal_kind: ["add_person", "add_relationship", "update_person"],
+      proposal_kind: ["add_person", "add_relationship", "update_person", "correct_relationship"],
       proposal_status: ["pending", "approved", "rejected", "withdrawn"],
       relationship_kind: ["parent_of", "partner_of"],
       relationship_subtype: [

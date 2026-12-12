@@ -15,7 +15,8 @@ function back(space: string, params: Record<string, string>) {
 
 export async function addRelative(form: FormData) {
   const space = String(form.get("space"));
-  const person = String(form.get("person"));
+  // The anchor: the person already in the tree that the new relative is linked to.
+  const person = String(form.get("anchor"));
   const [relation, subtype] = String(form.get("relation")).split(":") as [string, Subtype];
   const deceased = form.get("is_deceased") === "on";
   const { supabase } = await getUser();
@@ -91,4 +92,39 @@ export async function setGuestApprover(form: FormData) {
     p_allowed: form.get("allowed") === "true",
   });
   redirect(`/tree/${space}/members${error ? `?error=${encodeURIComponent(error.message)}` : ""}`);
+}
+
+// Correct or remove a link entered by mistake. The form says "A is the <relation> of B".
+export async function correctRelationship(form: FormData) {
+  const space = String(form.get("space"));
+  const person = String(form.get("person"));
+  const action = String(form.get("action")) === "remove" ? "remove" : "change";
+  const a = String(form.get("a"));
+  const b = String(form.get("b"));
+  const [relation, subtype] = String(form.get("relation")).split(":") as [string, Subtype];
+  const [from, to] = relation === "child" ? [b, a] : [a, b];
+  const { supabase } = await getUser();
+
+  const { data, error } = await supabase.rpc("propose_relationship_correction", {
+    p_space: space,
+    p_relationship: String(form.get("relationship")),
+    p_action: action,
+    p_reason: String(form.get("reason") ?? ""),
+    ...(action === "change"
+      ? {
+          p_from_person: from,
+          p_to_person: to,
+          p_kind: relation === "partner" ? "partner_of" : "parent_of",
+          p_subtype: subtype,
+        }
+      : {}),
+  });
+  if (error) back(space, { person, error: error.message });
+  revalidatePath(`/tree/${space}`);
+  back(space, {
+    person,
+    msg: data?.[0]?.status === "approved"
+      ? "Relationship corrected."
+      : "Correction sent for approval. The old link is paused until it is decided.",
+  });
 }

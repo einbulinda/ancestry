@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getUser } from "@/lib/supabase/server";
 import { TreeView, type TreeLink, type TreePerson } from "./tree-view";
-import { addRelative, inviteRelative } from "./actions";
+import { addRelative, correctRelationship, inviteRelative } from "./actions";
+import { PersonSelect, RelationSelect, describeLink, personName } from "./relation-select";
 
 async function TreePageContent({ params, searchParams }: PageProps<"/tree/[space]">) {
   const { space } = await params;
@@ -24,6 +25,9 @@ async function TreePageContent({ params, searchParams }: PageProps<"/tree/[space
   const selectedId = typeof sp.person === "string" ? sp.person : (me.person_id ?? persons[0]?.id);
   const selected = (people ?? []).find((p) => p.id === selectedId);
   const isGuest = me.role === "guest";
+  const allLinks = (links ?? []) as (TreeLink & { id: string; subtype: string | null; status: string })[];
+  const myLinks = allLinks.filter((l) => l.from_person_id === selectedId || l.to_person_id === selectedId);
+  const name = (id: string) => personName(persons.find((p) => p.id === id));
 
   return (
     <div className="space-y-4">
@@ -82,34 +86,20 @@ async function TreePageContent({ params, searchParams }: PageProps<"/tree/[space
 
           {/* Keyed so the fields clear after a successful add but keep their values after an error. */}
           <form key={`${selected.id}-${sp.msg ?? ""}`} action={addRelative} className="panel space-y-3">
-            <h2 className="font-semibold">Add a relative of {selected.given_names}</h2>
+            <h2 className="font-semibold">Add a relative</h2>
             <input type="hidden" name="space" value={space} />
-            <input type="hidden" name="person" value={selected.id} />
             <div>
-              <label className="label" htmlFor="relation">Relationship</label>
-              <select id="relation" name="relation" className="field" defaultValue="parent:biological">
-                <optgroup label="Parent">
-                  <option value="parent:biological">Parent</option>
-                  <option value="parent:adoptive">Adoptive parent</option>
-                  <option value="parent:step">Step-parent</option>
-                  <option value="parent:foster">Foster parent</option>
-                </optgroup>
-                <optgroup label="Child">
-                  <option value="child:biological">Child</option>
-                  <option value="child:adoptive">Adopted child</option>
-                  <option value="child:step">Stepchild</option>
-                  <option value="child:foster">Foster child</option>
-                </optgroup>
-                <optgroup label="Partner">
-                  <option value="partner:married">Spouse (civil or religious marriage)</option>
-                  <option value="partner:customary">Spouse (customary marriage)</option>
-                  <option value="partner:partner">Partner</option>
-                </optgroup>
-              </select>
+              <label className="label" htmlFor="anchor">1. Who is the new relative connected to?</label>
+              <PersonSelect id="anchor" name="anchor" people={persons} defaultValue={selected.id} />
+            </div>
+            <div>
+              <label className="label" htmlFor="relation">2. The new relative is their</label>
+              <RelationSelect id="relation" name="relation" />
             </div>
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" name="subtype_private" /> Keep the relationship type private
             </label>
+            <p className="label pt-1">3. About the new relative</p>
             <div className="grid grid-cols-2 gap-2">
               <div>
                 <label className="label" htmlFor="given_names">First names</label>
@@ -139,6 +129,60 @@ async function TreePageContent({ params, searchParams }: PageProps<"/tree/[space
             </p>
             <button className="btn">{isGuest ? "Send for approval" : "Add"}</button>
           </form>
+
+          <div className="panel space-y-3 md:col-span-2">
+            <h2 className="font-semibold">Relationships of {selected.given_names}</h2>
+            {myLinks.length === 0 && <p className="text-sm text-stone-600">No relationships yet.</p>}
+            <ul className="space-y-2">
+              {myLinks.map((l) => {
+                const relationValue =
+                  l.kind === "partner_of" ? `partner:${l.subtype ?? "partner"}` : `parent:${l.subtype ?? "biological"}`;
+                return (
+                  <li key={l.id} className="rounded-md border border-stone-200 p-3">
+                    <p className="text-sm">
+                      {describeLink(name(l.from_person_id), name(l.to_person_id), l.kind, l.subtype)}
+                      {l.status === "disputed" && (
+                        <span className="ml-2 rounded bg-amber-50 px-2 py-0.5 text-xs text-amber-900">
+                          paused: a correction is waiting for approval
+                        </span>
+                      )}
+                    </p>
+                    {l.status === "confirmed" && (
+                      <details className="mt-2">
+                        <summary className="cursor-pointer text-sm text-green-800">This is wrong</summary>
+                        <form action={correctRelationship} className="mt-2 space-y-2">
+                          <input type="hidden" name="space" value={space} />
+                          <input type="hidden" name="person" value={selected.id} />
+                          <input type="hidden" name="relationship" value={l.id} />
+                          <fieldset className="flex gap-4 text-sm">
+                            <label className="flex items-center gap-1">
+                              <input type="radio" name="action" value="change" defaultChecked /> Correct it
+                            </label>
+                            <label className="flex items-center gap-1">
+                              <input type="radio" name="action" value="remove" /> Remove it
+                            </label>
+                          </fieldset>
+                          <p className="text-xs text-stone-500">If correcting, it should say:</p>
+                          <div className="grid gap-2 md:grid-cols-3">
+                            <PersonSelect id={`a-${l.id}`} name="a" people={persons} defaultValue={l.from_person_id} />
+                            <RelationSelect id={`r-${l.id}`} name="relation" defaultValue={relationValue} />
+                            <PersonSelect id={`b-${l.id}`} name="b" people={persons} defaultValue={l.to_person_id} />
+                          </div>
+                          <textarea name="reason" className="field" rows={2} required
+                            placeholder="Why is it wrong? Relatives who approve will see this." />
+                          <p className="text-xs text-stone-500">
+                            The people on both links, or their stewards, approve corrections. Until
+                            then a link that would move or disappear is paused.
+                          </p>
+                          <button className="btn-secondary">Send correction</button>
+                        </form>
+                      </details>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         </section>
       )}
     </div>

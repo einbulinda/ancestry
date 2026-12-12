@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/supabase/server";
 import { decide } from "../actions";
+import { describeLink } from "../relation-select";
 
 type Payload = Record<string, unknown> & {
   person?: { given_names?: string; family_name?: string; is_deceased?: boolean };
@@ -30,6 +31,14 @@ async function ApprovalsPageContent({ params, searchParams }: PageProps<"/tree/[
     if (kind === "add_person") {
       const who = [pl.person?.given_names, pl.person?.family_name].filter(Boolean).join(" ");
       return `Add ${who}${pl.person?.is_deceased ? " (died)" : ""} as ${pl.link?.subtype} ${pl.link?.relation} of ${name(pl.link?.person_id)}`;
+    }
+    if (kind === "correct_relationship") {
+      const o = pl.old as { from_person_id: string; to_person_id: string; kind: string; subtype: string };
+      const was = describeLink(name(o.from_person_id), name(o.to_person_id), o.kind, o.subtype);
+      const now = pl.action === "remove"
+        ? "remove it"
+        : `change it to: ${describeLink(name(pl.from_person_id), name(pl.to_person_id), String(pl.kind), String(pl.subtype))}`;
+      return `Correct "${was}": ${now}. Reason: ${pl.reason}`;
     }
     if (kind === "add_relationship") {
       return `Link ${name(pl.from_person_id)} as ${pl.kind === "parent_of" ? "parent" : "partner"} of ${name(pl.to_person_id)}`;
