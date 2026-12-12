@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/supabase/server";
+import { GenderSelect } from "@/app/tree/[space]/relation-select";
 
 async function createTree(form: FormData) {
   "use server";
@@ -13,6 +14,14 @@ async function createTree(form: FormData) {
     p_birth_date: birth || undefined,
   });
   if (error) redirect(`/start?error=${encodeURIComponent(error.message)}`);
+  const gender = String(form.get("gender") ?? "");
+  if (gender) {
+    const { data: spaces } = await supabase.rpc("my_spaces");
+    const me = spaces?.find((s) => s.space_id === data);
+    if (me?.person_id) {
+      await supabase.rpc("propose_person_update", { p_space: data, p_person: me.person_id, p_changes: { gender } });
+    }
+  }
   redirect(`/tree/${data}`);
 }
 
@@ -43,6 +52,11 @@ async function StartPageContent({ searchParams }: PageProps<"/start">) {
       <div>
         <label className="label" htmlFor="birth_date">Your date of birth (only you will see it)</label>
         <input id="birth_date" name="birth_date" type="date" className="field" />
+      </div>
+      <div>
+        <label className="label" htmlFor="gender">Your gender (optional)</label>
+        <GenderSelect id="gender" name="gender" />
+        <p className="mt-1 text-xs text-stone-500">Shows you as father or mother rather than parent.</p>
       </div>
       {typeof error === "string" && <p className="error">{error}</p>}
       <button className="btn w-full">Create tree</button>

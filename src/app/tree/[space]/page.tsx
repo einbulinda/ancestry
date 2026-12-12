@@ -3,8 +3,8 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getUser } from "@/lib/supabase/server";
 import { TreeView, type TreeLink, type TreePerson } from "./tree-view";
-import { addRelative, correctRelationship, inviteRelative } from "./actions";
-import { PersonSelect, RelationSelect, describeLink, personName } from "./relation-select";
+import { addRelative, correctRelationship, eraseRecord, inviteRelative, setGender } from "./actions";
+import { GenderSelect, PersonSelect, RelationSelect, describeLink, personName } from "./relation-select";
 
 async function TreePageContent({ params, searchParams }: PageProps<"/tree/[space]">) {
   const { space } = await params;
@@ -16,10 +16,11 @@ async function TreePageContent({ params, searchParams }: PageProps<"/tree/[space
   const me = spaces?.find((s) => s.space_id === space);
   if (!me) notFound();
 
-  const [{ data: people }, { data: links }, { data: pending }] = await Promise.all([
+  const [{ data: people }, { data: links }, { data: pending }, { data: detached }] = await Promise.all([
     supabase.rpc("tree_people", { p_space: space }),
     supabase.rpc("tree_links", { p_space: space }),
     supabase.rpc("pending_approvals", { p_space: space }),
+    supabase.rpc("detached_people", { p_space: space }),
   ]);
   const persons = (people ?? []) as TreePerson[];
   const selectedId = typeof sp.person === "string" ? sp.person : (me.person_id ?? persons[0]?.id);
@@ -37,6 +38,11 @@ async function TreePageContent({ params, searchParams }: PageProps<"/tree/[space
           <Link href={`/tree/${space}/approvals`} className="btn-secondary">
             Approvals{pending && pending.length > 0 ? ` (${pending.length})` : ""}
           </Link>
+          {detached && detached.length > 0 && (
+            <Link href={`/tree/${space}/detached`} className="btn-secondary">
+              Detached ({detached.length})
+            </Link>
+          )}
           <Link href={`/tree/${space}/members`} className="btn-secondary">Members</Link>
         </nav>
       </div>
@@ -71,6 +77,44 @@ async function TreePageContent({ params, searchParams }: PageProps<"/tree/[space
             </p>
             {selected.birth_date && <p className="text-sm">Born {selected.birth_date}</p>}
             {selected.death_date && <p className="text-sm">Died {selected.death_date}</p>}
+            {selected.gender && <p className="text-sm">Gender: {selected.gender}</p>}
+
+            {(selected.is_me || selected.is_guardian || !selected.is_living) && (
+              <form key={`g-${selected.id}-${sp.msg ?? ""}`} action={setGender} className="flex items-end gap-2 pt-3">
+                <input type="hidden" name="space" value={space} />
+                <input type="hidden" name="person" value={selected.id} />
+                <div className="flex-1">
+                  <label className="label" htmlFor="set-gender">Gender (optional)</label>
+                  <GenderSelect id="set-gender" name="gender" defaultValue={selected.gender} />
+                </div>
+                <button className="btn-secondary">Save</button>
+              </form>
+            )}
+
+            {selected.is_me && (
+              <p className="pt-3 text-sm">
+                <Link href={`/tree/${space}/members`} className="text-green-800">
+                  Leave this tree or erase your record
+                </Link>
+              </p>
+            )}
+
+            {!selected.is_me && !selected.is_member && (
+              <details className="pt-3">
+                <summary className="cursor-pointer text-sm text-red-800">Erase this record</summary>
+                <form action={eraseRecord} className="mt-2 space-y-2">
+                  <input type="hidden" name="space" value={space} />
+                  <input type="hidden" name="person" value={selected.id} />
+                  <textarea name="reason" className="field" rows={2} required
+                    placeholder="Why should this record be erased?" />
+                  <p className="text-xs text-stone-500">
+                    Erasing deletes the record and its links. Relatives linked to this person approve
+                    it first. Anyone left without a link appears under Detached, ready to reattach.
+                  </p>
+                  <button className="btn-secondary">Ask to erase</button>
+                </form>
+              </details>
+            )}
 
             {!isGuest && selected.is_living && !selected.is_member && !selected.is_me && (
               <form action={inviteRelative} className="space-y-2 pt-3">
@@ -113,6 +157,10 @@ async function TreePageContent({ params, searchParams }: PageProps<"/tree/[space
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" name="is_deceased" /> This person has died
             </label>
+            <div>
+              <label className="label" htmlFor="gender">Gender (optional)</label>
+              <GenderSelect id="gender" name="gender" />
+            </div>
             <div className="grid grid-cols-2 gap-2">
               <div>
                 <label className="label" htmlFor="birth_date">Born</label>
@@ -124,8 +172,9 @@ async function TreePageContent({ params, searchParams }: PageProps<"/tree/[space
               </div>
             </div>
             <p className="text-xs text-stone-500">
-              For a living relative who has not joined, add only their name. Dates are allowed only
-              for relatives who have died, and for your own children under 18.
+              For a living relative who has not joined, add only their name. Dates and gender are
+              allowed only for relatives who have died, and for your own children under 18. Living
+              relatives add their own when they join.
             </p>
             <button className="btn">{isGuest ? "Send for approval" : "Add"}</button>
           </form>
@@ -140,7 +189,8 @@ async function TreePageContent({ params, searchParams }: PageProps<"/tree/[space
                 return (
                   <li key={l.id} className="rounded-md border border-stone-200 p-3">
                     <p className="text-sm">
-                      {describeLink(name(l.from_person_id), name(l.to_person_id), l.kind, l.subtype)}
+                      {describeLink(name(l.from_person_id), name(l.to_person_id), l.kind, l.subtype,
+                        persons.find((p) => p.id === l.from_person_id)?.gender)}
                       {l.status === "disputed" && (
                         <span className="ml-2 rounded bg-amber-50 px-2 py-0.5 text-xs text-amber-900">
                           paused: a correction is waiting for approval

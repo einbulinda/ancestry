@@ -40,6 +40,11 @@ async function ApprovalsPageContent({ params, searchParams }: PageProps<"/tree/[
         : `change it to: ${describeLink(name(pl.from_person_id), name(pl.to_person_id), String(pl.kind), String(pl.subtype))}`;
       return `Correct "${was}": ${now}. Reason: ${pl.reason}`;
     }
+    if (pl.erased) return "A record that has since been erased";
+    if (kind === "erase_person") return `Erase the record of ${name(pl.person_id)}. Reason: ${pl.reason}`;
+    if (kind === "add_relationship" && pl.reattach) {
+      return `Reattach: ${describeLink(name(pl.from_person_id), name(pl.to_person_id), String(pl.kind), String(pl.subtype))}`;
+    }
     if (kind === "add_relationship") {
       return `Link ${name(pl.from_person_id)} as ${pl.kind === "parent_of" ? "parent" : "partner"} of ${name(pl.to_person_id)}`;
     }

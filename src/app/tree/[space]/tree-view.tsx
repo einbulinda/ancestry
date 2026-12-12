@@ -12,6 +12,7 @@ export type TreePerson = {
   is_living: boolean;
   is_member: boolean;
   is_me: boolean;
+  gender: "female" | "male" | null;
 };
 export type TreeLink = {
   from_person_id: string;
@@ -19,8 +20,8 @@ export type TreeLink = {
   kind: "parent_of" | "partner_of";
 };
 
-// family-chart expects a gender per person for its layout. AncestryTree stores no sex or gender
-// (sensitive data under Kenyan law), so everyone gets the same value and the same card colour.
+// family-chart colours cards and orders parents by gender. Gender is optional in AncestryTree, so a
+// person without one gets a neutral card (see globals.css).
 function toChartData(people: TreePerson[], links: TreeLink[]): f3.Data {
   const byId = new Map<string, f3.Datum>(
     people.map((p) => [
@@ -28,7 +29,7 @@ function toChartData(people: TreePerson[], links: TreeLink[]): f3.Data {
       {
         id: p.id,
         data: {
-          gender: "M",
+          gender: (p.gender === "female" ? "F" : p.gender === "male" ? "M" : "U") as "M" | "F",
           name: [p.given_names, p.family_name].filter(Boolean).join(" "),
           note: p.is_me ? "You" : p.is_living ? (p.is_member ? "Member" : "Living") : "",
         },

@@ -51,8 +51,22 @@ const SUBTYPE_WORDS: Record<string, string> = {
   married: "spouse", customary: "customary spouse", civil: "civil partner", partner: "partner",
 };
 
-// "Peter is the adoptive parent of Amani", "Ruth is the spouse of Peter".
-export function describeLink(from: string, to: string, kind: string, subtype: string | null) {
-  if (kind === "parent_of") return `${from} is the ${SUBTYPE_WORDS[subtype ?? ""] ?? ""}parent of ${to}`;
+// "Peter is the adoptive father of Amani", "Ruth is the spouse of Peter". The parent word follows
+// the parent's gender when it is known.
+export function describeLink(
+  from: string, to: string, kind: string, subtype: string | null, fromGender?: string | null,
+) {
+  const parent = fromGender === "male" ? "father" : fromGender === "female" ? "mother" : "parent";
+  if (kind === "parent_of") return `${from} is the ${SUBTYPE_WORDS[subtype ?? ""] ?? ""}${parent} of ${to}`;
   return `${from} is the ${SUBTYPE_WORDS[subtype ?? "partner"] ?? "partner"} of ${to}`;
+}
+
+export function GenderSelect({ id, name, defaultValue }: { id: string; name: string; defaultValue?: string | null }) {
+  return (
+    <select id={id} name={name} className="field" defaultValue={defaultValue ?? ""}>
+      <option value="">Not given</option>
+      <option value="female">Female</option>
+      <option value="male">Male</option>
+    </select>
+  );
 }

@@ -32,6 +32,7 @@ export async function addRelative(form: FormData) {
     p_birth_date: String(form.get("birth_date") ?? "") || undefined,
     p_death_date: (deceased && String(form.get("death_date") ?? "")) || undefined,
     p_subtype_private: form.get("subtype_private") === "on",
+    p_gender: (String(form.get("gender") ?? "") || undefined) as "female" | "male" | undefined,
   });
   if (error) back(space, { person, error: error.message });
 
@@ -127,4 +128,96 @@ export async function correctRelationship(form: FormData) {
       ? "Relationship corrected."
       : "Correction sent for approval. The old link is paused until it is decided.",
   });
+}
+
+export async function setGender(form: FormData) {
+  const space = String(form.get("space"));
+  const person = String(form.get("person"));
+  const gender = String(form.get("gender") ?? "");
+  const { supabase } = await getUser();
+  const { data, error } = await supabase.rpc("propose_person_update", {
+    p_space: space,
+    p_person: person,
+    p_changes: { gender: gender || null },
+  });
+  if (error) back(space, { person, error: error.message });
+  revalidatePath(`/tree/${space}`);
+  back(space, { person, msg: data?.[0]?.status === "approved" ? "Gender saved." : "Sent for approval." });
+}
+
+export async function eraseRecord(form: FormData) {
+  const space = String(form.get("space"));
+  const person = String(form.get("person"));
+  const { supabase } = await getUser();
+  const { data, error } = await supabase.rpc("propose_erase_person", {
+    p_space: space,
+    p_person: person,
+    p_reason: String(form.get("reason") ?? ""),
+  });
+  if (error) back(space, { person, error: error.message });
+  revalidatePath(`/tree/${space}`);
+  back(space, { msg: data?.[0]?.status === "approved" ? "Record erased." : "Erasure sent for approval." });
+}
+
+export async function reattach(form: FormData) {
+  const space = String(form.get("space"));
+  const [relation, subtype] = String(form.get("relation")).split(":") as [string, Subtype];
+  const { supabase } = await getUser();
+  const { data, error } = await supabase.rpc("propose_reattach", {
+    p_space: space,
+    p_person: String(form.get("person")),
+    p_link_person: String(form.get("anchor")),
+    p_relation: relation,
+    p_subtype: subtype,
+  });
+  const q = error
+    ? `error=${encodeURIComponent(error.message)}`
+    : `msg=${encodeURIComponent(data?.[0]?.status === "approved" ? "Reattached." : "Sent for approval.")}`;
+  revalidatePath(`/tree/${space}`);
+  redirect(`/tree/${space}/detached?${q}`);
+}
+
+function toMembers(space: string, q: string) {
+  redirect(`/tree/${space}/members?${q}`);
+}
+
+export async function removeMember(form: FormData) {
+  const space = String(form.get("space"));
+  const { supabase } = await getUser();
+  const { error } = await supabase.rpc("remove_member", {
+    p_space: space, p_user: String(form.get("user")), p_reason: String(form.get("reason") ?? ""),
+  });
+  toMembers(space, error ? `error=${encodeURIComponent(error.message)}` : "msg=Access+removed.");
+}
+
+export async function restoreMember(form: FormData) {
+  const space = String(form.get("space"));
+  const { supabase } = await getUser();
+  const { error } = await supabase.rpc("restore_member", { p_space: space, p_user: String(form.get("user")) });
+  toMembers(space, error ? `error=${encodeURIComponent(error.message)}` : "msg=Access+restored.");
+}
+
+export async function transferOwnership(form: FormData) {
+  const space = String(form.get("space"));
+  const { supabase } = await getUser();
+  const { error } = await supabase.rpc("transfer_ownership", { p_space: space, p_user: String(form.get("user")) });
+  toMembers(space, error ? `error=${encodeURIComponent(error.message)}` : "msg=The+tree+has+a+new+owner.");
+}
+
+export async function leaveTree(form: FormData) {
+  const space = String(form.get("space"));
+  const { supabase } = await getUser();
+  const { error } = await supabase.rpc("leave_space", { p_space: space });
+  if (error) toMembers(space, `error=${encodeURIComponent(error.message)}`);
+  redirect("/");
+}
+
+export async function eraseMyRecord(form: FormData) {
+  const space = String(form.get("space"));
+  if (form.get("confirm") !== "ERASE") toMembers(space, "error=Type+ERASE+to+confirm.");
+  const { supabase } = await getUser();
+  const { error } = await supabase.rpc("erase_my_record");
+  if (error) toMembers(space, `error=${encodeURIComponent(error.message)}`);
+  await supabase.auth.signOut();
+  redirect("/");
 }

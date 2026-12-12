@@ -29,6 +29,7 @@ export type Database = {
           decided_at: string;
           decision: string;
           for_person_id: string | null;
+          id: number;
           proposal_id: string;
           reason: string | null;
         };
@@ -38,6 +39,7 @@ export type Database = {
           decided_at?: string;
           decision: string;
           for_person_id?: string | null;
+          id?: never;
           proposal_id: string;
           reason?: string | null;
         };
@@ -46,6 +48,7 @@ export type Database = {
           decided_at?: string;
           decision?: string;
           for_person_id?: string | null;
+          id?: never;
           proposal_id?: string;
           reason?: string | null;
         };
@@ -129,6 +132,50 @@ export type Database = {
           wording_version?: string;
         };
         Relationships: [];
+      };
+      detached_records: {
+        Row: {
+          detached_at: string;
+          person_id: string;
+          proposal_id: string | null;
+          space_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          detached_at?: string;
+          person_id: string;
+          proposal_id?: string | null;
+          space_id: string;
+        };
+        Update: {
+          detached_at?: string;
+          person_id?: string;
+          proposal_id?: string | null;
+          space_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "detached_records_person_id_fkey";
+            columns: ["person_id"];
+            isOneToOne: false;
+            referencedRelation: "persons";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "detached_records_proposal_id_fkey";
+            columns: ["proposal_id"];
+            isOneToOne: false;
+            referencedRelation: "proposals";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "detached_records_space_id_fkey";
+            columns: ["space_id"];
+            isOneToOne: false;
+            referencedRelation: "family_spaces";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       family_spaces: {
         Row: {
@@ -289,6 +336,7 @@ export type Database = {
           death_date: string | null;
           death_date_precision: Database["public"]["Enums"]["date_precision"] | null;
           family_name: string | null;
+          gender: Database["public"]["Enums"]["person_gender"] | null;
           given_names: string;
           guardian_person_id: string | null;
           id: string;
@@ -307,6 +355,7 @@ export type Database = {
           death_date?: string | null;
           death_date_precision?: Database["public"]["Enums"]["date_precision"] | null;
           family_name?: string | null;
+          gender?: Database["public"]["Enums"]["person_gender"] | null;
           given_names: string;
           guardian_person_id?: string | null;
           id?: string;
@@ -323,6 +372,7 @@ export type Database = {
           death_date?: string | null;
           death_date_precision?: Database["public"]["Enums"]["date_precision"] | null;
           family_name?: string | null;
+          gender?: Database["public"]["Enums"]["person_gender"] | null;
           given_names?: string;
           guardian_person_id?: string | null;
           id?: string;
@@ -583,6 +633,17 @@ export type Database = {
         Returns: Database["public"]["Enums"]["proposal_status"];
       };
       decline_invite: { Args: { p_token: string }; Returns: undefined };
+      detached_people: {
+        Args: { p_space: string };
+        Returns: {
+          detached_at: string;
+          family_name: string;
+          given_names: string;
+          id: string;
+          is_living: boolean;
+        }[];
+      };
+      erase_my_record: { Args: Record<PropertyKey, never>; Returns: undefined };
       give_consent: {
         Args: { p_kind: Database["public"]["Enums"]["consent_kind"]; p_wording_version: string };
         Returns: undefined;
@@ -600,6 +661,7 @@ export type Database = {
           space_name: string;
         }[];
       };
+      leave_space: { Args: { p_space: string }; Returns: undefined };
       my_consents: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -650,6 +712,14 @@ export type Database = {
         };
         Returns: boolean;
       };
+      propose_erase_person: {
+        Args: { p_person: string; p_reason: string; p_space: string };
+        Returns: {
+          person_id: string;
+          proposal_id: string;
+          status: Database["public"]["Enums"]["proposal_status"];
+        }[];
+      };
       propose_person: {
         Args: {
           p_birth_date?: string;
@@ -657,6 +727,7 @@ export type Database = {
           p_death_date?: string;
           p_death_date_precision?: Database["public"]["Enums"]["date_precision"];
           p_family_name?: string;
+          p_gender?: Database["public"]["Enums"]["person_gender"];
           p_given_names: string;
           p_is_deceased?: boolean;
           p_link_person: string;
@@ -673,6 +744,20 @@ export type Database = {
       };
       propose_person_update: {
         Args: { p_changes: Json; p_person: string; p_space: string };
+        Returns: {
+          person_id: string;
+          proposal_id: string;
+          status: Database["public"]["Enums"]["proposal_status"];
+        }[];
+      };
+      propose_reattach: {
+        Args: {
+          p_link_person: string;
+          p_person: string;
+          p_relation: string;
+          p_space: string;
+          p_subtype: Database["public"]["Enums"]["relationship_subtype"];
+        };
         Returns: {
           person_id: string;
           proposal_id: string;
@@ -716,6 +801,18 @@ export type Database = {
           status: Database["public"]["Enums"]["proposal_status"];
         }[];
       };
+      remove_member: {
+        Args: { p_reason: string; p_space: string; p_user: string };
+        Returns: undefined;
+      };
+      removed_members: {
+        Args: { p_space: string };
+        Returns: {
+          display_name: string;
+          user_id: string;
+        }[];
+      };
+      restore_member: { Args: { p_space: string; p_user: string }; Returns: undefined };
       set_guest_approver: {
         Args: { p_allowed: boolean; p_space: string; p_user: string };
         Returns: undefined;
@@ -732,6 +829,7 @@ export type Database = {
           user_id: string;
         }[];
       };
+      transfer_ownership: { Args: { p_space: string; p_user: string }; Returns: undefined };
       tree_links: {
         Args: { p_space: string };
         Returns: {
@@ -753,6 +851,7 @@ export type Database = {
           death_date: string;
           death_date_precision: Database["public"]["Enums"]["date_precision"];
           family_name: string;
+          gender: Database["public"]["Enums"]["person_gender"];
           given_names: string;
           id: string;
           is_guardian: boolean;
@@ -770,8 +869,14 @@ export type Database = {
       edge_status: "claimed" | "confirmed" | "disputed" | "rejected";
       invite_status: "pending" | "accepted" | "revoked" | "expired";
       member_role: "owner" | "member" | "guest";
-      membership_status: "active" | "suspended" | "left";
-      proposal_kind: "add_person" | "add_relationship" | "update_person" | "correct_relationship";
+      membership_status: "active" | "suspended" | "left" | "removed";
+      person_gender: "female" | "male";
+      proposal_kind:
+        | "add_person"
+        | "add_relationship"
+        | "update_person"
+        | "correct_relationship"
+        | "erase_person";
       proposal_status: "pending" | "approved" | "rejected" | "withdrawn";
       relationship_kind: "parent_of" | "partner_of";
       relationship_subtype:
@@ -908,8 +1013,15 @@ export const Constants = {
       edge_status: ["claimed", "confirmed", "disputed", "rejected"],
       invite_status: ["pending", "accepted", "revoked", "expired"],
       member_role: ["owner", "member", "guest"],
-      membership_status: ["active", "suspended", "left"],
-      proposal_kind: ["add_person", "add_relationship", "update_person", "correct_relationship"],
+      membership_status: ["active", "suspended", "left", "removed"],
+      person_gender: ["female", "male"],
+      proposal_kind: [
+        "add_person",
+        "add_relationship",
+        "update_person",
+        "correct_relationship",
+        "erase_person",
+      ],
       proposal_status: ["pending", "approved", "rejected", "withdrawn"],
       relationship_kind: ["parent_of", "partner_of"],
       relationship_subtype: [
