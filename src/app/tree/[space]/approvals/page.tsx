@@ -45,7 +45,7 @@ async function ApprovalsPageContent({ params, searchParams }: PageProps<"/tree/[
         {typeof error === "string" && <p className="error">{error}</p>}
         {(pending ?? []).length === 0 && <p className="text-stone-600">Nothing needs your approval.</p>}
         {(pending ?? []).map((p) => (
-          <form key={p.proposal_id} action={decide} className="card space-y-2">
+          <form key={p.proposal_id} action={decide} className="panel space-y-2">
             <input type="hidden" name="space" value={space} />
             <input type="hidden" name="proposal" value={p.proposal_id} />
             <p>{describe(p.kind, p.payload)}</p>
@@ -61,7 +61,7 @@ async function ApprovalsPageContent({ params, searchParams }: PageProps<"/tree/[
       <section className="space-y-2">
         <h2 className="font-semibold">Your proposals</h2>
         {(mine ?? []).map((p) => (
-          <div key={p.proposal_id} className="card flex justify-between gap-2 text-sm">
+          <div key={p.proposal_id} className="panel flex justify-between gap-2 text-sm">
             <span>{describe(p.kind, p.payload)}</span>
             <span className="text-stone-500">{p.status}</span>
           </div>

@@ -56,7 +56,7 @@ async function TreePageContent({ params, searchParams }: PageProps<"/tree/[space
 
       {selected && (
         <section className="grid gap-4 md:grid-cols-2">
-          <div className="card space-y-1">
+          <div className="panel space-y-1">
             <h2 className="text-lg font-semibold">
               {[selected.given_names, selected.family_name].filter(Boolean).join(" ")}
             </h2>
@@ -80,7 +80,8 @@ async function TreePageContent({ params, searchParams }: PageProps<"/tree/[space
             )}
           </div>
 
-          <form action={addRelative} className="card space-y-3">
+          {/* Keyed so the fields clear after a successful add but keep their values after an error. */}
+          <form key={`${selected.id}-${sp.msg ?? ""}`} action={addRelative} className="panel space-y-3">
             <h2 className="font-semibold">Add a relative of {selected.given_names}</h2>
             <input type="hidden" name="space" value={space} />
             <input type="hidden" name="person" value={selected.id} />

@@ -32,7 +32,7 @@ async function HomeContent() {
     <div className="space-y-3">
       <h1 className="text-xl font-semibold">Your family trees</h1>
       {spaces.map((s) => (
-        <Link key={s.space_id} href={`/tree/${s.space_id}`} className="card block hover:bg-stone-50">
+        <Link key={s.space_id} href={`/tree/${s.space_id}`} className="panel block hover:bg-stone-50">
           {s.name} <span className="text-sm text-stone-500">({s.role})</span>
         </Link>
       ))}

@@ -23,7 +23,7 @@ async function MembersPageContent({ params, searchParams }: PageProps<"/tree/[sp
       {typeof error === "string" && <p className="error">{error}</p>}
       <ul className="space-y-2">
         {(members ?? []).map((m) => (
-          <li key={m.user_id} className="card flex flex-wrap items-center justify-between gap-2">
+          <li key={m.user_id} className="panel flex flex-wrap items-center justify-between gap-2">
             <span>
               {m.display_name} <span className="text-sm text-stone-500">({m.role})</span>
               {m.role === "member" && m.can_approve_guests && (
@@ -47,7 +47,7 @@ async function MembersPageContent({ params, searchParams }: PageProps<"/tree/[sp
       </ul>
 
       {me.is_admin && (
-        <form action={inviteGuest} className="card max-w-md space-y-2">
+        <form action={inviteGuest} className="panel max-w-md space-y-2">
           <h2 className="font-semibold">Invite a guest</h2>
           <p className="text-sm text-stone-600">
             A guest, such as a family historian, can add relatives who have died. They never see

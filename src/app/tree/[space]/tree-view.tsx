@@ -70,7 +70,8 @@ export function TreeView({
       .createChart(container.current, toChartData(people, links))
       .setTransitionTime(300)
       .setCardXSpacing(220)
-      .setCardYSpacing(120);
+      .setCardYSpacing(120)
+      .setSingleParentEmptyCard(false);
     chart
       .setCardHtml()
       .setCardDisplay([["name"], ["note"]])

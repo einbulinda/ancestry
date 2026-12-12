@@ -17,11 +17,11 @@ create function tests.keep_token(p text, v text) returns text language sql as $$
 grant execute on all functions in schema tests to authenticated, anon;
 
 insert into auth.users (id, phone, aud, role) values
-  ('00000000-0000-0000-0000-0000000000a1', '254700000001', 'authenticated', 'authenticated'),  -- owner
-  ('00000000-0000-0000-0000-0000000000c2', '254700000002', 'authenticated', 'authenticated'),  -- cousin
-  ('00000000-0000-0000-0000-0000000000b3', '254700000003', 'authenticated', 'authenticated'),  -- guest historian
-  ('00000000-0000-0000-0000-0000000000d4', '254700000004', 'authenticated', 'authenticated'),  -- uncle who declines
-  ('00000000-0000-0000-0000-0000000000e5', '254700000005', 'authenticated', 'authenticated');  -- someone else
+  ('00000000-0000-0000-0000-0000000000a1', '254799000001', 'authenticated', 'authenticated'),  -- owner
+  ('00000000-0000-0000-0000-0000000000c2', '254799000002', 'authenticated', 'authenticated'),  -- cousin
+  ('00000000-0000-0000-0000-0000000000b3', '254799000003', 'authenticated', 'authenticated'),  -- guest historian
+  ('00000000-0000-0000-0000-0000000000d4', '254799000004', 'authenticated', 'authenticated'),  -- uncle who declines
+  ('00000000-0000-0000-0000-0000000000e5', '254799000005', 'authenticated', 'authenticated');  -- someone else
 
 insert into consents (user_id, kind, wording_version)
 select u, k, 'v1' from unnest(array['00000000-0000-0000-0000-0000000000a1',
@@ -43,15 +43,15 @@ select tests.keep('uncle_p', (select person_id from propose_person(
 
 select throws_ok($$ select create_invite(tests.id('space'), '+1 415 555 0100', tests.id('cousin_p')) $$,
   '22023', null, 'Only Kenyan mobile numbers can be invited');
-select throws_ok($$ select create_invite(tests.id('space'), '0700000002', tests.id('father')) $$,
+select throws_ok($$ select create_invite(tests.id('space'), '0799000002', tests.id('father')) $$,
   '22023', null, 'Dead relatives cannot be invited');
-select tests.keep_token('cousin_invite', create_invite(tests.id('space'), '0700 000 002', tests.id('cousin_p')));
-select tests.keep_token('uncle_invite', create_invite(tests.id('space'), '+254700000004', tests.id('uncle_p')));
-select tests.keep_token('guest_invite', create_invite(tests.id('space'), '+254700000003'));
+select tests.keep_token('cousin_invite', create_invite(tests.id('space'), '0799 000 002', tests.id('cousin_p')));
+select tests.keep_token('uncle_invite', create_invite(tests.id('space'), '+254799000004', tests.id('uncle_p')));
+select tests.keep_token('guest_invite', create_invite(tests.id('space'), '+254799000003'));
 reset role;
 
 select is((select phone_hash from invites where person_id = tests.id('cousin_p')),
-  private.keyed_hash('254700000002'), 'Invites store a keyed hash of the phone number, not the number');
+  private.keyed_hash('254799000002'), 'Invites store a keyed hash of the phone number, not the number');
 select is((select count(*) from information_schema.columns
            where table_schema = 'public' and table_name = 'invites' and column_name = 'phone'), 0::bigint,
   'Invites have no phone column');
@@ -82,7 +82,7 @@ select give_consent('cross_border_transfer', 'v1');
 select is(accept_invite(tests.token('cousin_invite')), tests.id('space'), 'The cousin joins with consent');
 select is((select person_id from my_spaces()), tests.id('cousin_p'), 'The cousin now owns their placeholder record');
 select throws_ok($$ select accept_invite(tests.token('cousin_invite')) $$, '42704', null, 'An invite works once');
-select throws_ok($$ select create_invite(tests.id('space'), '+254700000005') $$, '42501', null,
+select throws_ok($$ select create_invite(tests.id('space'), '+254799000005') $$, '42501', null,
   'Members cannot invite guests');
 reset role;
 
@@ -184,7 +184,7 @@ reset role;
 -- Expiry --------------------------------------------------------------------------------------
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
 set local role authenticated;
-select tests.keep_token('late_invite', create_invite(tests.id('space'), '+254700000005', tests.id('aunt_p')));
+select tests.keep_token('late_invite', create_invite(tests.id('space'), '+254799000005', tests.id('aunt_p')));
 reset role;
 update invites set expires_at = now() - interval '1 day' where status = 'pending';
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000e5","role":"authenticated"}', true);

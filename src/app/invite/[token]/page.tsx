@@ -23,8 +23,8 @@ async function InvitePageContent({ params, searchParams }: PageProps<"/invite/[t
   const { data } = await supabase.rpc("invite_preview", { p_token: token });
   const invite = data?.[0];
 
-  if (declined) return <p className="card">You declined. Your name will not be shown in this tree.</p>;
-  if (!invite || invite.expired) return <p className="card">This invite is no longer valid.</p>;
+  if (declined) return <p className="panel">You declined. Your name will not be shown in this tree.</p>;
+  if (!invite || invite.expired) return <p className="panel">This invite is no longer valid.</p>;
 
   if (user) {
     const { data: consents } = await supabase.rpc("my_consents");

@@ -14,7 +14,7 @@ Permissions are enforced in Postgres, not in the web app.
 | `supabase/migrations/…_core_schema.sql` | Tables. Row-level security on, no client access to tables at all. |
 | `supabase/migrations/…_permissions.sql` | Private helpers: membership, best witness, the space graph. |
 | `supabase/migrations/…_api.sql` | The only functions clients can call, with the masking rules for what each viewer sees. |
-| `supabase/tests/*.test.sql` | One pgTAP test per permission rule. |
+| `supabase/tests/*.test.sql` | pgTAP tests, one or more per permission rule. Test users use `+2547990000xx` numbers. |
 
 Change a rule only together with its test.
 
@@ -29,8 +29,21 @@ npm run db:test    # permission tests
 npm run dev        # web app on http://localhost:3000
 ```
 
-Local phone sign-in uses fixed codes (see `test_otp` in `supabase/config.jsonc`): numbers
-`+254700000001` to `+254700000003`, code `123456`. No SMS is sent.
+Copy `.env.example` to `.env.local` and fill the publishable key from `npx supabase status`.
+
+Local phone sign-in sends no SMS. Numbers `0700000001` to `0700000003` always take the code
+`123456` (see `test_otp` in `supabase/config.jsonc`). For any other number, read the code from
+the database: `select * from private.dev_sms_outbox order by at desc;`
+
+Invites: without Africa's Talking settings, the invite link is shown on screen in development
+instead of being sent by SMS.
+
+## Production SMS
+
+Sign-in codes go through the Supabase Send SMS hook to `supabase/functions/send-sms`, which calls
+Africa's Talking. Point the hook at that function in the Supabase dashboard and set its secrets
+(`SEND_SMS_HOOK_SECRET`, `AT_USERNAME`, `AT_API_KEY`, optional `AT_SENDER_ID`). Invite SMS are
+sent by the web app with the same `AT_*` variables.
 
 ## Before real family data goes in
 

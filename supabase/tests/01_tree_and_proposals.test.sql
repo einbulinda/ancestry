@@ -15,9 +15,9 @@ create function tests.keep(p text, v uuid) returns uuid language sql as $$
 grant execute on all functions in schema tests to authenticated;
 
 insert into auth.users (id, phone, aud, role) values
-  ('00000000-0000-0000-0000-0000000000a1', '254700000001', 'authenticated', 'authenticated'),  -- owner
-  ('00000000-0000-0000-0000-0000000000c2', '254700000002', 'authenticated', 'authenticated'),  -- cousin
-  ('00000000-0000-0000-0000-0000000000d4', '254700000004', 'authenticated', 'authenticated');  -- stranger
+  ('00000000-0000-0000-0000-0000000000a1', '254799000001', 'authenticated', 'authenticated'),  -- owner
+  ('00000000-0000-0000-0000-0000000000c2', '254799000002', 'authenticated', 'authenticated'),  -- cousin
+  ('00000000-0000-0000-0000-0000000000d4', '254799000004', 'authenticated', 'authenticated');  -- stranger
 
 -- Owner -------------------------------------------------------------------------------------
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
